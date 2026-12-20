@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>名古屋→和歌山 気温・凍結チェック（Open-Meteo）</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1320);--ink:light-dark(#121a26,#e9eef6);--mute:light-dark(#5a6576,#9aa7ba);--line:light-dark(#dfe4ec,#243049);--card:light-dark(#f4f6fa,#131c2c);--sign:#1450a3;--sign2:light-dark(#0d3c7d,#0a2e63);--l0:#1f8a4c;--l1:#d99a00;--l2:#e0621b;--l3:#c8102e;--na:#8a94a3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+a{color:inherit}
+button,select{font:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--l1);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--sign);color:#fff;padding-block:26px 28px}
+.top h1{font-size:clamp(26px,4.6vw,44px);font-weight:900}
+.top p{margin:8px 0 0;max-width:66ch;opacity:.92}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin-top:18px}
+.ctl label{display:flex;flex-direction:column;font-size:13px;gap:4px;opacity:.95}
+.ctl select{min-height:44px;border-radius:8px;border:0;padding:0 10px;font-size:16px;color:#0d3c7d;background:#fff}
+.go{background:#fff;color:var(--sign2);border:0;border-radius:10px;padding:0 22px;min-height:46px;font-weight:700;font-size:17px;cursor:pointer}
+.go.alt{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}
+.go:disabled{opacity:.55;cursor:wait}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;font-size:15px!important;min-height:46px}
+.chk input{width:20px;height:20px}
+#stamp{font-size:14px;margin-top:12px;opacity:.92}
+
+.route{padding-block:24px 6px}
+.rhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.rhead h2{font-size:clamp(22px,3vw,30px);font-weight:900}
+.rhead .via{color:var(--mute);font-size:15px}
+.verdict{margin-inline-start:auto;font-weight:700;font-size:15px;padding:4px 12px;border-radius:99px;background:var(--card)}
+.strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;background:var(--sign2);padding:4px;border-radius:12px}
+.seg{background:var(--sign);color:#fff;border-radius:8px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px;border-top:8px solid var(--na);min-height:150px;text-decoration:none}
+.seg .nm{font-weight:700;font-size:15px;line-height:1.3}
+.seg .rd{font-size:13px;opacity:.85;line-height:1.35}
+.seg .tp{margin-top:auto;font-size:clamp(26px,3.4vw,38px);font-weight:900;line-height:1}
+.seg .tp small{font-size:13px;font-weight:500;opacity:.88;margin-inline-start:4px}
+.seg .st{font-size:13px;font-weight:700;background:rgba(255,255,255,.16);border-radius:6px;padding:2px 8px;align-self:flex-start}
+.seg[data-l="0"]{border-top-color:var(--l0)}.seg[data-l="1"]{border-top-color:var(--l1)}.seg[data-l="2"]{border-top-color:var(--l2)}.seg[data-l="3"]{border-top-color:var(--l3)}
+/* iPad mini 縦・折りたたみスマホを開いた幅：2列 */
+@media(max-width:1000px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.seg{min-height:130px}}
+/* 普通のスマホ・閉じた折りたたみ：1列の一覧 */
+@media(max-width:600px){.strip{grid-template-columns:minmax(0,1fr)}.seg{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;border-top:0;border-left:8px solid var(--na)}.seg .tp{grid-row:1/4;grid-column:2;align-self:center;margin:0}.seg[data-l="0"]{border-left-color:var(--l0)}.seg[data-l="1"]{border-left-color:var(--l1)}.seg[data-l="2"]{border-left-color:var(--l2)}.seg[data-l="3"]{border-left-color:var(--l3)}}
+.chart{margin-top:14px;background:var(--card);border-radius:12px;padding:12px 12px 6px}
+.chart svg{display:block;width:100%;height:220px}
+@media(max-width:600px){.chart svg{height:180px}.chart{padding:8px 6px 4px}
+ .ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ctl label:nth-child(3){grid-column:1/-1}.ctl select,.ctl .go{width:100%}.ctl .chk{grid-column:1/-1}
+ .rhead .verdict{margin-inline-start:0}}
+@media(max-width:360px){.wrap{padding-inline:12px}.ctl{grid-template-columns:minmax(0,1fr)}.seg .tp small{display:block;margin:2px 0 0}}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);padding:4px 4px 6px}
+.keys i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:3px;margin-inline-end:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:5px}
+
+.detail{padding-block:28px 10px;border-top:1px solid var(--line);margin-top:26px}
+.detail h2,.links h2{font-size:26px;font-weight:900;margin-bottom:6px}
+.note{color:var(--mute);font-size:14px;margin:0 0 16px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-bottom:22px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+/* スマホでは表を地点ごとのカードに組み替える */
+@media(max-width:700px){#tbl thead{display:none}#tbl,#tbl tbody,#tbl tr,#tbl td{display:block;width:100%}
+ #tbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;padding:8px 2px;border-bottom:1px solid var(--line)}
+ #tbl tr.sh{display:block;padding:0;border:0;margin-top:14px}#tbl tr.sh td{border-radius:8px;white-space:normal}
+ #tbl td{border:0;padding:2px 0;text-align:left;white-space:normal}#tbl td:empty{display:none}
+ #tbl td.pn{grid-column:1/-1;font-weight:700;font-size:15px}
+ #tbl td[data-l]::before{content:attr(data-l)"：";color:var(--mute);font-size:12px}}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),td.w,th.w{text-align:left}
+thead th{color:var(--mute);font-weight:500;font-size:13px}
+tr.sh td{background:var(--card);font-weight:700;text-align:left}
+.lv{display:inline-block;padding:1px 8px;border-radius:5px;color:#fff;font-weight:700;font-size:13px}
+.msg{background:var(--card);border-radius:12px;padding:14px 18px;margin:18px 0 0;font-weight:500;display:none}
+.msg.on{display:block}
+.msg.err{color:var(--l3)}
+
+.links{padding-block:28px 40px;border-top:1px solid var(--line);margin-top:30px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px 28px;margin-top:12px}
+.lgrid h3{font-size:15px;font-weight:700;margin-bottom:6px;padding-bottom:4px;border-bottom:2px solid var(--sign)}
+.lgrid ul{list-style:none;margin:0;padding:0;font-size:15px}
+.lgrid li{padding:5px 0}
+.lgrid a{text-decoration:underline;text-underline-offset:3px}
+.lgrid small{color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding-bottom:40px}
+footer p{margin:0 0 6px;max-width:90ch}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>名古屋 → 和歌山<br>気温・凍結チェック</h1>
+    <p>2ルートの道路上の地点ごとに、Open-Meteo の予報から気温・地表温度・降水・降雪を取り込み、通る時間帯の凍結リスクを判定します。</p>
+    <div class="ctl">
+      <label>出発
+        <select id="dep"></select>
+      </label>
+      <label>判定する時間の幅
+        <select id="win">
+          <option value="3">出発から3時間</option>
+          <option value="6" selected>出発から6時間</option>
+          <option value="9">出発から9時間</option>
+          <option value="12">出発から12時間</option>
+        </select>
+      </label>
+      <label>予報モデル
+        <select id="model">
+          <option value="">自動（最適モデル）</option>
+          <option value="jma_seamless">気象庁モデル（JMA）</option>
+        </select>
+      </label>
+      <button class="go" id="go">取り込む</button>
+      <button class="go alt" id="csv" disabled>CSVで保存</button>
+      <label class="chk"><input type="checkbox" id="auto"> 30分ごとに自動更新</label>
+    </div>
+    <div id="stamp">まだ取り込んでいません</div>
+  </div>
+</header>
+
+<main class="wrap" id="routes"></main>
+<div class="wrap"><div class="legend" id="legend"></div><div class="msg" id="msg"></div></div>
+
+<section class="wrap detail">
+  <h2>地点ごとの数値</h2>
+  <p class="note">「最低」「降雪」は判定する時間帯の値、「降水」は判定開始の6時間前から終わりまでの合計です（濡れた路面が冷えて凍る場合を拾うため）。地表温度は地面0cmのモデル値で、橋の上やトンネル出口はこれより早く凍ります。</p>
+  <div class="scroll"><table id="tbl"></table></div>
+</section>
+
+<section class="wrap links">
+  <h2>通行規制は公式情報で確認</h2>
+  <p class="note">Open-Meteo は気象データのみです。通行止め・チェーン規制・冬用タイヤ規制は下の公式サイトで確かめてください。</p>
+  <div class="lgrid" id="lgrid"></div>
+</section>
+
+<footer class="wrap">
+  <p>判定の目安：<b>危険</b>＝降雪0.5cm以上、または最低気温0.5℃以下（地表0℃以下）で前後に0.5mm以上の降水。<b>凍結注意</b>＝最低気温または地表温度が0℃以下、または少しでも降雪。<b>冷え込み</b>＝最低気温3℃以下。</p>
+  <p>地点の座標はおおよその位置です。気温は地点の標高に合わせて補正された値ですが、局地的な冷え込みは再現しきれないことがあります。気象データ：Open-Meteo.com（CC BY 4.0）。</p>
+</footer>
+
+<script>
+{
+const ROUTES=[
+ {id:"N",name:"北ルート",via:"国道23号・東名阪 → 名阪国道 → 国道24号・京奈和道",segs:[
+  {id:"N1",name:"名古屋〜亀山",road:"国道23号／東名阪道",pts:[["名古屋（23号）",35.09,136.88],["四日市",34.96,136.62],["亀山IC付近",34.86,136.46]]},
+  {id:"N2",name:"亀山〜天理",road:"名阪国道（国道25号）",pts:[["加太（関〜伊賀）",34.836,136.31],["伊賀IC付近",34.77,136.15],["山添（五月橋付近）",34.70,136.04],["針IC付近",34.598,135.952]]},
+  {id:"N3",name:"天理〜五條",road:"国道24号／京奈和道（奈良県内）",pts:[["天理",34.59,135.83],["御所",34.45,135.74],["五條",34.35,135.69]]},
+  {id:"N4",name:"五條〜和歌山",road:"京奈和道（和歌山県内）／国道24号",pts:[["橋本",34.32,135.60],["かつらぎ",34.30,135.50],["岩出",34.27,135.32],["和歌山JCT付近",34.25,135.20]]}]},
+ {id:"S",name:"南ルート",via:"国道23号・東名阪 → 紀勢道・国道42号 → 阪和道",segs:[
+  {id:"S1",name:"名古屋〜勢和多気",road:"国道23号／東名阪道・伊勢道",pts:[["名古屋（23号）",35.09,136.88],["四日市",34.96,136.62],["津（久居付近）",34.68,136.47],["勢和多気JCT付近",34.46,136.52]]},
+  {id:"S2",name:"勢和多気〜尾鷲",road:"紀勢道／国道42号",pts:[["大台",34.37,136.35],["荷坂峠付近",34.27,136.30],["紀伊長島",34.21,136.31],["尾鷲北IC付近",34.08,136.18]]},
+  {id:"S3",name:"尾鷲〜新宮",road:"熊野尾鷲道路／国道42号",pts:[["尾鷲",34.07,136.19],["賀田付近",33.97,136.17],["熊野",33.89,136.10],["新宮",33.72,135.99]]},
+  {id:"S4",name:"新宮〜田辺",road:"那智勝浦新宮道路／国道42号／紀勢道",pts:[["那智勝浦",33.64,135.93],["串本",33.47,135.78],["すさみ",33.55,135.50],["南紀白浜IC付近",33.65,135.42]]},
+  {id:"S5",name:"田辺〜和歌山",road:"阪和道／湯浅御坊道路／国道42号",pts:[["南紀田辺IC付近",33.74,135.40],["御坊",33.90,135.18],["有田",34.06,135.18],["和歌山",34.20,135.20]]}]}
+];
+const LV=[["問題なし","var(--l0)"],["冷え込み","var(--l1)"],["凍結注意","var(--l2)"],["危険","var(--l3)"]];
+const PAL=["#5fb3ff","#ffb547","#ff6f91","#7be0b0","#c39bff"];
+const LINKS=[
+ {t:"全体・横断",l:[["日本道路交通情報センター（JARTIC）","https://www.jartic.or.jp/","高速・一般道の規制と渋滞"],["道路情報提供システム（国交省）","https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/","直轄国道の通行規制"],["冬のドライブなび中部","https://www.cbr.mlit.go.jp/road/fuyumichi.html",""],["気象庁 アメダス","https://www.jma.go.jp/bosai/amedas/","実測の気温"],["気象庁 警報・注意報","https://www.jma.go.jp/bosai/warning/",""]]},
+ {t:"高速道路（NEXCO）",l:[["iHighway中日本","https://www.c-ihighway.jp/","東名阪・伊勢道・紀勢道"],["iHighway（NEXCO西日本）","https://ihighway.jp/","阪和道・湯浅御坊道路"],["NEXCO中日本 名古屋支社 X","https://x.com/c_nexco_nagoya","通行止め速報"]]},
+ {t:"北ルート",l:[["三重河川国道事務所 ライブカメラ","https://www.cbr.mlit.go.jp/mie/live/road/index.html","国道1号・23号"],["北勢国道事務所","https://www.cbr.mlit.go.jp/hokusei/","名阪国道（三重県側）"],["奈良国道事務所","https://www.kkr.mlit.go.jp/nara/","名阪国道（奈良県側）・国道24号"],["奈良国道事務所 X","https://x.com/mlit_narakoku",""],["和歌山河川国道事務所","https://www.kkr.mlit.go.jp/wakayama/","京奈和道（和歌山県内）"]]},
+ {t:"南ルート",l:[["紀勢国道事務所","https://www.cbr.mlit.go.jp/kisei/","国道42号（三重県）・熊野尾鷲道路"],["紀南河川国道事務所","https://www.kkr.mlit.go.jp/kinan/","国道42号（和歌山県南部）"],["紀南河川国道事務所 X","https://x.com/mlit_kinan",""]]},
+ {t:"県の道路規制",l:[["三重県 道路規制情報","https://www.pref.mie.lg.jp/DOROKI/HP/06644006245.htm",""],["和歌山県道路規制情報","https://wakayamaken.geocloud.jp/mp/7","通行規制・道路カメラ"]]}
+];
+const WX=c=>c==null?"—":c===0?"快晴":c<=1?"晴れ":c===2?"薄曇り":c===3?"曇り":c<=48?"霧":c<=55?"霧雨":c<=57?"着氷性の霧雨":c<=65?"雨":c<=67?"着氷性の雨":c<=75?"雪":c===77?"霧雪":c<=82?"にわか雨":c<=86?"にわか雪":"雷雨";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1=v=>v==null||!isFinite(v)?"—":(Math.round(v*10)/10).toFixed(1);
+const PAST=12,FUT=36;
+let raw=null,model="",fetchedAt=null,timer=null;
+
+// 出発時刻の選択肢
+for(let h=0;h<=18;h++){const o=document.createElement("option");o.value=h;o.textContent=h===0?"今すぐ":`${h}時間後`;$("dep").appendChild(o)}
+
+// 全地点（重複座標はまとめる）
+const PTS=[],KEY=new Map();
+for(const r of ROUTES)for(const s of r.segs)s.idx=s.pts.map(([n,la,lo])=>{const k=la+","+lo;if(!KEY.has(k)){KEY.set(k,PTS.length);PTS.push({name:n,lat:la,lon:lo})}return KEY.get(k)});
+
+async function load(){
+ const btn=$("go");btn.disabled=true;msg("取り込み中…");
+ model=$("model").value;
+ const q=new URLSearchParams({latitude:PTS.map(p=>p.lat).join(","),longitude:PTS.map(p=>p.lon).join(","),
+  current:"temperature_2m,weather_code",
+  hourly:"temperature_2m,precipitation,snowfall,weather_code,soil_temperature_0cm",
+  past_hours:PAST,forecast_hours:FUT,timezone:"Asia/Tokyo"});
+ if(model)q.set("models",model);
+ try{
+  const res=await fetch("https://api.open-meteo.com/v1/forecast?"+q);
+  const j=await res.json().catch(()=>null);
+  if(!res.ok||!j||j.error)throw new Error(j&&j.reason?j.reason:`HTTP ${res.status}`);
+  raw=Array.isArray(j)?j:[j];
+  if(raw.length!==PTS.length)throw new Error("地点数が合いません");
+  fetchedAt=new Date();msg("");render();$("csv").disabled=false;
+ }catch(e){
+  const m=String(e.message||e);
+  msg(/limit/i.test(m)?"Open-Meteo の利用回数の上限に達しました。時間をおいて再度お試しください。（"+m+"）":
+      /Failed to fetch|NetworkError|Load failed/i.test(m)?"Open-Meteo に接続できませんでした。ネット接続を確認してください。":"取り込みに失敗しました："+m,true);
+ }finally{btn.disabled=false}
+}
+function msg(t,err){const m=$("msg");m.textContent=t;m.className="msg"+(t?" on":"")+(err?" err":"")}
+
+// 1地点の判定
+function judge(i){
+ const d=raw[i],H=d.hourly,T=H.time;
+ const cur=(d.current&&d.current.time)||T[PAST];
+ let now=T.indexOf(cur.slice(0,13)+":00");if(now<0)now=PAST;
+ const ws=Math.min(now+(+$("dep").value),T.length-1),we=Math.min(ws+(+$("win").value),T.length-1);
+ const sl=(a,b,c)=>(H[a]||[]).slice(b,c+1).filter(v=>v!=null);
+ const t=sl("temperature_2m",ws,we),g=sl("soil_temperature_0cm",ws,we),sn=sl("snowfall",ws,we),pr=sl("precipitation",Math.max(0,ws-6),we);
+ const minT=t.length?Math.min(...t):null,minG=g.length?Math.min(...g):null;
+ const snow=sn.reduce((a,b)=>a+b,0),prec=pr.reduce((a,b)=>a+b,0);
+ const at=minT==null?"":T[ws+(H.temperature_2m.slice(ws,we+1).indexOf(minT))]||"";
+ const codes=(H.weather_code||[]).slice(ws,we+1).filter(v=>v!=null);
+ const wx=codes.length?Math.max(...codes):null;
+ let lv=0;
+ if(minT!=null&&minT<=3)lv=1;
+ if((minT!=null&&minT<=0)||(minG!=null&&minG<=0)||snow>0)lv=2;
+ if(snow>=0.5||(prec>=0.5&&((minT!=null&&minT<=0.5)||(minG!=null&&minG<=0))))lv=3;
+ return {now:d.current?d.current.temperature_2m:null,nowWx:d.current?d.current.weather_code:null,minT,minG,snow,prec,at,lv,wx,ws,we,elev:d.elevation,T,temps:H.temperature_2m};
+}
+
+function render(){
+ if(!raw)return;
+ const J=PTS.map((_,i)=>judge(i));
+ const ws=J[0].T[J[0].ws]||"",we=J[0].T[J[0].we]||"";
+ $("stamp").textContent=`取り込み ${fetchedAt.toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}　判定する時間帯 ${hm(ws)}〜${hm(we)}　モデル：${model?"気象庁":"自動"}`;
+ $("routes").innerHTML=ROUTES.map(r=>{
+  const segs=r.segs.map(s=>{const js=s.idx.map(i=>J[i]);return {s,lv:Math.max(...js.map(x=>x.lv)),minT:mn(js.map(x=>x.minT)),now:mn(js.map(x=>x.now)),snow:Math.max(...js.map(x=>x.snow)),cold:js.reduce((a,x,k)=>x.minT!=null&&(a<0||x.minT<js[a].minT)?k:a,-1)}});
+  const rl=Math.max(...segs.map(x=>x.lv)),rmin=mn(segs.map(x=>x.minT));
+  return `<section class="route"><div class="rhead"><h2>${r.name}</h2><span class="via">${r.via}</span><span class="verdict" style="color:${LV[rl][1]}">${LV[rl][0]}　最低 ${f1(rmin)}℃</span></div>
+  <div class="strip" style="--n:${r.segs.length}">${segs.map(x=>`<a class="seg" href="#t-${x.s.id}" data-l="${x.lv}"><span class="nm">${x.s.name}</span><span class="rd">${x.s.road}</span><span class="st">${LV[x.lv][0]}${x.snow>0?`・降雪 ${f1(x.snow)}cm`:""}</span><span class="tp">${f1(x.minT)}<small>℃ 最低</small><small>今 ${f1(x.now)}℃</small></span></a>`).join("")}</div>
+  <div class="chart"><svg id="ch-${r.id}" role="img" aria-label="${r.name}の区間別最低気温の推移"></svg><div class="keys">${r.segs.map((s,k)=>`<span><i style="background:${PAL[k]}"></i>${s.name}</span>`).join("")}<span>網かけ＝判定する時間帯、横線＝0℃</span></div></div></section>`}).join("");
+ $("legend").innerHTML=LV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")+"<span>大きな数字＝判定する時間帯の最低気温（区間内で最も低い地点）</span>";
+ // 表
+ const head="<thead><tr><th>区間</th><th>地点</th><th>標高</th><th>現在</th><th>最低</th><th>最低の時刻</th><th>地表最低</th><th>降水</th><th>降雪</th><th class='w'>天気（最も悪い）</th><th class='w'>判定</th></tr></thead>";
+ $("tbl").innerHTML=head+"<tbody>"+ROUTES.map(r=>r.segs.map(s=>`<tr class="sh" id="t-${s.id}"><td colspan="11">${r.name}｜${s.name}（${s.road}）</td></tr>`+s.idx.map((i,k)=>{const x=J[i];return `<tr><td></td><td class="pn">${esc(s.pts[k][0])}</td><td data-l="標高">${x.elev!=null?Math.round(x.elev)+" m":"—"}</td><td data-l="現在">${f1(x.now)}℃</td><td data-l="最低"><b>${f1(x.minT)}℃</b></td><td data-l="最低の時刻">${hm(x.at)}</td><td data-l="地表最低">${f1(x.minG)}℃</td><td data-l="降水">${f1(x.prec)} mm</td><td data-l="降雪">${f1(x.snow)} cm</td><td class="w" data-l="天気">${WX(x.wx)}</td><td class="w" data-l="判定"><span class="lv" style="background:${LV[x.lv][1]}">${LV[x.lv][0]}</span></td></tr>`}).join("")).join("")).join("")+"</tbody>";
+ window.__J=J;
+ for(const r of ROUTES)drawChart(r,J);
+}
+const mn=a=>{const v=a.filter(x=>x!=null);return v.length?Math.min(...v):null};
+const hm=s=>s?`${+s.slice(8,10)}日${s.slice(11,16)}`:"—";
+
+function drawChart(r,J){
+ const svg=$("ch-"+r.id);if(!svg)return;
+ const W=svg.clientWidth||600,H=220,L=34,R=8,Tp=10,B=24;
+ const T=J[0].T,n=T.length;
+ const series=r.segs.map(s=>T.map((_,h)=>mn(s.idx.map(i=>J[i].temps[h]))));
+ const all=series.flat().filter(v=>v!=null);
+ let lo=Math.floor(Math.min(0,...all)-1),hi=Math.ceil(Math.max(...all)+1);
+ const x=h=>L+(W-L-R)*h/(n-1),y=v=>Tp+(H-Tp-B)*(hi-v)/(hi-lo);
+ let o=`<rect x="${x(J[0].ws)}" y="${Tp}" width="${Math.max(2,x(J[0].we)-x(J[0].ws))}" height="${H-Tp-B}" fill="currentColor" opacity=".08"/>`;
+ const step=hi-lo>12?5:2;
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity="${v===0?.6:.12}" ${v===0?'stroke-width="1.5"':""}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${v}</text>`;
+ T.forEach((t,h)=>{if(t.slice(11,13)%6===0)o+=`<text x="${x(h)}" y="${H-6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${+t.slice(11,13)}時</text>`});
+ let now=T.indexOf(((raw[0].current&&raw[0].current.time)||"").slice(0,13)+":00");
+ if(now>=0)o+=`<line x1="${x(now)}" x2="${x(now)}" y1="${Tp}" y2="${H-B}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/><text x="${x(now)+4}" y="${Tp+10}" font-size="11" fill="currentColor" opacity=".7">今</text>`;
+ series.forEach((s,k)=>{const d=s.map((v,h)=>v==null?"":`${h&&s[h-1]!=null?"L":"M"}${x(h).toFixed(1)},${y(v).toFixed(1)}`).join("");o+=`<path d="${d}" fill="none" stroke="${PAL[k]}" stroke-width="2.2" stroke-linejoin="round"/>`});
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.color="var(--ink)";svg.innerHTML=o;
+}
+const ro=new ResizeObserver(()=>{if(raw)for(const r of ROUTES)drawChart(r,window.__J)});
+ro.observe(document.body);
+
+function csv(){
+ if(!window.__J)return;
+ const J=window.__J,rows=[["取り込み日時","モデル","ルート","区間","地点","緯度","経度","標高m","現在気温","判定時間帯開始","判定時間帯終了","最低気温","最低の時刻","地表最低","降水mm","降雪cm","判定"]];
+ for(const r of ROUTES)for(const s of r.segs)s.idx.forEach((i,k)=>{const x=J[i],p=PTS[i];rows.push([fetchedAt.toLocaleString("ja-JP"),model||"auto",r.name,s.name,s.pts[k][0],p.lat,p.lon,x.elev??"",f1(x.now),x.T[x.ws],x.T[x.we],f1(x.minT),x.at,f1(x.minG),f1(x.prec),f1(x.snow),LV[x.lv][0]])});
+ const text="\ufeff"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
+ const d=fetchedAt;a.download=`nagoya-wakayama_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}.csv`;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+
+$("lgrid").innerHTML=LINKS.map(g=>`<div><h3>${g.t}</h3><ul>${g.l.map(([t,u,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a>${d?`<br><small>${d}</small>`:""}</li>`).join("")}</ul></div>`).join("");
+$("go").addEventListener("click",load);
+$("csv").addEventListener("click",csv);
+$("dep").addEventListener("change",render);
+$("win").addEventListener("change",render);
+$("model").addEventListener("change",()=>{if(raw)load()});
+$("auto").addEventListener("change",e=>{clearInterval(timer);if(e.target.checked)timer=setInterval(load,30*60*1000)});
+load();
+}
+</script>
+</body>
+</html>
