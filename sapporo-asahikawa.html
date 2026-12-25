@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>札幌→旭川 気温・吹雪チェック（Open-Meteo）</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1320);--ink:light-dark(#121a26,#e9eef6);--mute:light-dark(#5a6576,#9aa7ba);--line:light-dark(#dfe4ec,#243049);--card:light-dark(#f4f6fa,#131c2c);--sign:#1450a3;--sign2:light-dark(#0d3c7d,#0a2e63);--l0:#1f8a4c;--l1:#3f86c6;--l2:#d99a00;--l3:#e0621b;--l4:#c8102e;--na:#8a94a3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+a{color:inherit}
+button,select{font:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--l2);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.nav{background:var(--sign2);color:#fff;font-size:14px}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:8px}
+.nav a{opacity:.85;text-decoration:none;padding:4px 0}
+.nav a[aria-current]{opacity:1;font-weight:700;border-bottom:2px solid #fff}
+.top{background:var(--sign);color:#fff;padding-block:22px 28px}
+.top h1{font-size:clamp(26px,4.6vw,44px);font-weight:900}
+.top p{margin:8px 0 0;max-width:66ch;opacity:.92}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin-top:18px}
+.ctl label{display:flex;flex-direction:column;font-size:13px;gap:4px;opacity:.95}
+.ctl select{min-height:44px;border-radius:8px;border:0;padding:0 10px;font-size:16px;color:#0d3c7d;background:#fff}
+.go{background:#fff;color:var(--sign2);border:0;border-radius:10px;padding:0 22px;min-height:46px;font-weight:700;font-size:17px;cursor:pointer}
+.go.alt{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}
+.go:disabled{opacity:.55;cursor:wait}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;font-size:15px!important;min-height:46px}
+.chk input{width:20px;height:20px}
+#stamp{font-size:14px;margin-top:12px;opacity:.92}
+
+.route{padding-block:24px 6px}
+.rhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.rhead h2{font-size:clamp(22px,3vw,30px);font-weight:900}
+.rhead .via{color:var(--mute);font-size:15px}
+.verdict{margin-inline-start:auto;font-weight:700;font-size:15px;padding:4px 12px;border-radius:99px;background:var(--card)}
+.strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;background:var(--sign2);padding:4px;border-radius:12px}
+.seg{background:var(--sign);color:#fff;border-radius:8px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px;border-top:8px solid var(--na);min-height:160px;text-decoration:none}
+.seg .nm{font-weight:700;font-size:15px;line-height:1.3}
+.seg .rd{font-size:13px;opacity:.85;line-height:1.35}
+.seg .tp{margin-top:auto;font-size:clamp(26px,3.4vw,38px);font-weight:900;line-height:1}
+.seg .tp small{font-size:13px;font-weight:500;opacity:.88;margin-inline-start:4px}
+.seg .st{font-size:13px;font-weight:700;background:rgba(255,255,255,.16);border-radius:6px;padding:2px 8px;align-self:flex-start}
+.seg .wx{font-size:13px;opacity:.9}
+.seg[data-l="0"]{border-top-color:var(--l0)}.seg[data-l="1"]{border-top-color:var(--l1)}.seg[data-l="2"]{border-top-color:var(--l2)}.seg[data-l="3"]{border-top-color:var(--l3)}.seg[data-l="4"]{border-top-color:var(--l4)}
+@media(max-width:1000px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.seg{min-height:140px}}
+@media(max-width:600px){.strip{grid-template-columns:minmax(0,1fr)}.seg{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;border-top:0;border-left:8px solid var(--na)}.seg .tp{grid-row:1/5;grid-column:2;align-self:center;margin:0}.seg[data-l="0"]{border-left-color:var(--l0)}.seg[data-l="1"]{border-left-color:var(--l1)}.seg[data-l="2"]{border-left-color:var(--l2)}.seg[data-l="3"]{border-left-color:var(--l3)}.seg[data-l="4"]{border-left-color:var(--l4)}}
+.chart{margin-top:14px;background:var(--card);border-radius:12px;padding:12px 12px 6px}
+.chart svg{display:block;width:100%;height:220px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);padding:4px 4px 6px}
+.keys i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:3px;margin-inline-end:5px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.tabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--sign);color:#fff;border-color:var(--sign)}
+@media(max-width:600px){.chart svg{height:180px}.chart{padding:8px 6px 4px}
+ .ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ctl label:nth-child(3){grid-column:1/-1}.ctl select,.ctl .go{width:100%}.ctl .chk{grid-column:1/-1}
+ .rhead .verdict{margin-inline-start:0}}
+@media(max-width:360px){.wrap{padding-inline:12px}.ctl{grid-template-columns:minmax(0,1fr)}.seg .tp small{display:block;margin:2px 0 0}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:5px}
+
+.detail{padding-block:28px 10px;border-top:1px solid var(--line);margin-top:26px}
+.detail h2,.links h2{font-size:26px;font-weight:900;margin-bottom:6px}
+.note{color:var(--mute);font-size:14px;margin:0 0 16px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-bottom:22px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+@media(max-width:700px){#tbl thead{display:none}#tbl,#tbl tbody,#tbl tr,#tbl td{display:block;width:100%}
+ #tbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;padding:8px 2px;border-bottom:1px solid var(--line)}
+ #tbl tr.sh{display:block;padding:0;border:0;margin-top:14px}#tbl tr.sh td{border-radius:8px;white-space:normal}
+ #tbl td{border:0;padding:2px 0;text-align:left;white-space:normal}#tbl td:empty{display:none}
+ #tbl td.pn{grid-column:1/-1;font-weight:700;font-size:15px}
+ #tbl td[data-l]::before{content:attr(data-l)"：";color:var(--mute);font-size:12px}}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),td.w,th.w{text-align:left}
+thead th{color:var(--mute);font-weight:500;font-size:13px}
+tr.sh td{background:var(--card);font-weight:700;text-align:left}
+.lv{display:inline-block;padding:1px 8px;border-radius:5px;color:#fff;font-weight:700;font-size:13px}
+.why{color:var(--mute);font-size:12px}
+.msg{background:var(--card);border-radius:12px;padding:14px 18px;margin:18px 0 0;font-weight:500;display:none}
+.msg.on{display:block}
+.msg.err{color:var(--l4)}
+
+.links{padding-block:28px 40px;border-top:1px solid var(--line);margin-top:30px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px 28px;margin-top:12px}
+.lgrid h3{font-size:15px;font-weight:700;margin-bottom:6px;padding-bottom:4px;border-bottom:2px solid var(--sign)}
+.lgrid ul{list-style:none;margin:0;padding:0;font-size:15px}
+.lgrid li{padding:5px 0}
+.lgrid a{text-decoration:underline;text-underline-offset:3px}
+.lgrid small{color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding-bottom:40px}
+footer p{margin:0 0 6px;max-width:90ch}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap"><a href="./">名古屋→和歌山</a><a href="./sapporo-asahikawa.html" aria-current="page">札幌→旭川</a></div></nav>
+<header class="top">
+  <div class="wrap">
+    <h1>札幌 → 旭川<br>気温・吹雪チェック</h1>
+    <p>3つのルートの道路沿いの地点ごとに、Open-Meteo の予報から気温・降雪・風・視程・積雪を取り込み、通る時間帯の吹雪や大雪のリスクを判定します。</p>
+    <div class="ctl">
+      <label>出発
+        <select id="dep"></select>
+      </label>
+      <label>判定する時間の幅
+        <select id="win">
+          <option value="3">出発から3時間</option>
+          <option value="4" selected>出発から4時間</option>
+          <option value="6">出発から6時間</option>
+          <option value="9">出発から9時間</option>
+        </select>
+      </label>
+      <label>予報モデル
+        <select id="model">
+          <option value="">自動（最適モデル）</option>
+          <option value="jma_seamless">気象庁モデル（JMA）</option>
+        </select>
+      </label>
+      <button class="go" id="go">取り込む</button>
+      <button class="go alt" id="csv" disabled>CSVで保存</button>
+      <label class="chk"><input type="checkbox" id="auto"> 30分ごとに自動更新</label>
+    </div>
+    <div id="stamp">まだ取り込んでいません</div>
+  </div>
+</header>
+
+<main class="wrap" id="routes"></main>
+<div class="wrap"><div class="legend" id="legend"></div><div class="msg" id="msg"></div></div>
+
+<section class="wrap detail">
+  <h2>地点ごとの数値</h2>
+  <p class="note">「最低」「降雪」「最大風速」「最大瞬間」「最小視程」は判定する時間帯の値です。積雪は判定開始時点のモデル値で、地吹雪の判定に使います。視程はモデルによっては出ないことがあります（「—」表示）。</p>
+  <div class="scroll"><table id="tbl"></table></div>
+</section>
+
+<section class="wrap links">
+  <h2>通行止めは公式情報で確認</h2>
+  <p class="note">Open-Meteo は気象データのみです。通行止め・吹雪の視界情報・道路カメラは下の公式サイトで確かめてください。</p>
+  <div class="lgrid" id="lgrid"></div>
+</section>
+
+<footer class="wrap">
+  <p>判定の目安：<b>吹雪・通行止めの恐れ</b>＝降雪15cm以上、雪のなかで瞬間風速20m/s以上、または視程200m未満。<b>大雪・視界注意</b>＝降雪5cm以上、雪のなかで瞬間風速15m/s以上、積雪があり風速10m/s以上の氷点下（地吹雪）、視程1km未満、または0℃前後の雨（つるつる路面）。<b>降雪</b>＝降雪0.5cm以上。<b>冬道（凍結）</b>＝最低気温0℃以下。</p>
+  <p>あくまでモデル予報からの目安で、ホワイトアウトは局地的に急に起こります。地点の座標はおおよその位置です。国道452号の芦別〜美瑛間（盤の沢道路・五稜道路）は、開通状況と冬期の通行可否を公式情報で確認してください。気象データ：Open-Meteo.com（CC BY 4.0）。</p>
+</footer>
+
+<script>
+{
+const ROUTES=[
+ {id:"A",name:"国道12号・道央道",via:"札幌 → 江別 → 岩見沢 → 美唄 → 滝川 → 深川 → 旭川",segs:[
+  {id:"A1",name:"札幌〜岩見沢",road:"国道12号／道央道（札幌JCT〜岩見沢IC）",pts:[["札幌（厚別）",43.05,141.47],["江別",43.11,141.55],["岩見沢",43.20,141.76]]},
+  {id:"A2",name:"岩見沢〜砂川",road:"国道12号／道央道",pts:[["美唄",43.33,141.86],["奈井江",43.42,141.88],["砂川",43.49,141.90]]},
+  {id:"A3",name:"砂川〜深川",road:"国道12号／道央道",pts:[["滝川",43.56,141.91],["妹背牛付近",43.66,141.99],["深川",43.72,142.05]]},
+  {id:"A4",name:"深川〜旭川",road:"国道12号（神居古潭）／道央道",pts:[["納内",43.73,142.14],["神居古潭",43.74,142.22],["旭川",43.77,142.36]]}]},
+ {id:"B",name:"国道275号",via:"札幌 → 当別 → 月形 → 浦臼 → 新十津川 → 雨竜 → 深川 → 旭川",segs:[
+  {id:"B1",name:"札幌〜当別",road:"国道275号",pts:[["札幌（東区）",43.09,141.38],["江別（対雁）",43.12,141.48],["当別",43.22,141.52]]},
+  {id:"B2",name:"当別〜月形",road:"国道275号",hint:"当別町蕨岱〜月形は吹雪・視界不良の多発区間",pts:[["蕨岱付近",43.27,141.58],["月形",43.34,141.67]]},
+  {id:"B3",name:"月形〜新十津川",road:"国道275号",pts:[["浦臼",43.43,141.82],["新十津川",43.53,141.87]]},
+  {id:"B4",name:"新十津川〜旭川",road:"国道275号（雨竜）→ 深川 → 国道12号",pts:[["雨竜",43.65,141.89],["深川",43.72,142.05],["神居古潭",43.74,142.22],["旭川",43.77,142.36]]}]},
+ {id:"C",name:"三笠・国道452号",via:"札幌 → 岩見沢（国道12号）→ 三笠 → 桂沢湖 → 芦別 → 美瑛 → 旭川",segs:[
+  {id:"C1",name:"札幌〜岩見沢",road:"国道12号",pts:[["札幌（厚別）",43.05,141.47],["江別",43.11,141.55],["岩見沢",43.20,141.76]]},
+  {id:"C2",name:"岩見沢〜桂沢",road:"国道12号・国道452号（三笠・幾春別）",pts:[["三笠",43.25,141.87],["幾春別",43.27,141.96],["桂沢湖",43.23,142.03]]},
+  {id:"C3",name:"桂沢〜芦別",road:"国道452号（山間部）",hint:"三笠市桂沢〜芦別市芦別は過去に雪崩で通行止めになった区間",pts:[["桂沢〜芦別の峠付近",43.33,142.08],["芦別",43.52,142.19]]},
+  {id:"C4",name:"芦別〜美瑛",road:"国道452号（盤の沢道路・五稜道路）",hint:"山越えの新しい区間。開通状況・冬期の通行可否を公式で確認",pts:[["上芦別",43.55,142.25],["五稜付近",43.57,142.37],["美瑛",43.59,142.47]]},
+  {id:"C5",name:"美瑛〜旭川",road:"国道452号／国道237号",pts:[["西神楽",43.68,142.40],["旭川",43.77,142.36]]}]}
+];
+const LV=[["良好","var(--l0)"],["冬道（凍結）","var(--l1)"],["降雪","var(--l2)"],["大雪・視界注意","var(--l3)"],["吹雪・通行止めの恐れ","var(--l4)"]];
+const PAL=["#5fb3ff","#ffb547","#ff6f91","#7be0b0","#c39bff"];
+const VARS={temp:{label:"気温",key:"temperature_2m",agg:"min",unit:"℃",zero:true},snow:{label:"降雪（1時間）",key:"snowfall",agg:"max",unit:"cm",bars:true},gust:{label:"瞬間風速",key:"wind_gusts_10m",agg:"max",unit:"m/s",lines:[15,20]}};
+const LINKS=[
+ {t:"北海道の道路情報",l:[["北海道地区道路情報（北海道開発局）","https://info-road.hdb.hkd.mlit.go.jp/","国道・道道の通行止め、道路カメラ"],["北の道ナビ（寒地土木研究所）","https://northern-road.ceri.go.jp/navi/","吹雪の視界情報・峠の情報"],["道路情報提供システム（国交省）","https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/",""],["日本道路交通情報センター（JARTIC）","https://www.jartic.or.jp/",""]]},
+ {t:"SNSの速報",l:[["北海道開発局 道路情報 X","https://x.com/hkd_mlit_road","通行止めの開始・解除"],["旭川開発建設部 道路情報 X","https://x.com/hkd_mlit_roadas","上川方面の国道"],["NEXCO東日本（北海道）X","https://x.com/e_nexco_kita","道央道の通行止め"]]},
+ {t:"高速道路",l:[["ドラとら（高速道路交通情報）","https://www.drivetraffic.jp/","道央道の規制・渋滞"],["NEXCO東日本","https://www.e-nexco.co.jp/",""]]},
+ {t:"気象",l:[["気象庁 警報・注意報","https://www.jma.go.jp/bosai/warning/","暴風雪・大雪"],["気象庁 アメダス","https://www.jma.go.jp/bosai/amedas/","実測の気温・積雪"]]}
+];
+const WX=c=>c==null?"—":c===0?"快晴":c<=1?"晴れ":c===2?"薄曇り":c===3?"曇り":c<=48?"霧":c<=55?"霧雨":c<=57?"着氷性の霧雨":c<=65?"雨":c<=67?"着氷性の雨":c<=75?"雪":c===77?"霧雪":c<=82?"にわか雨":c<=86?"にわか雪":"雷雨";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1=v=>v==null||!isFinite(v)?"—":(Math.round(v*10)/10).toFixed(1);
+const f0=v=>v==null||!isFinite(v)?"—":String(Math.round(v));
+const vis=v=>v==null||!isFinite(v)?"—":v>=10000?"10km以上":v>=1000?(v/1000).toFixed(1)+"km":Math.round(v)+"m";
+const PAST=12,FUT=36;
+let raw=null,model="",fetchedAt=null,timer=null,chartVar="temp",J=null;
+
+for(let h=0;h<=18;h++){const o=document.createElement("option");o.value=h;o.textContent=h===0?"今すぐ":`${h}時間後`;$("dep").appendChild(o)}
+
+const PTS=[],KEY=new Map();
+for(const r of ROUTES)for(const s of r.segs)s.idx=s.pts.map(([n,la,lo])=>{const k=la+","+lo;if(!KEY.has(k)){KEY.set(k,PTS.length);PTS.push({name:n,lat:la,lon:lo})}return KEY.get(k)});
+
+async function load(){
+ const btn=$("go");btn.disabled=true;msg("取り込み中…");
+ model=$("model").value;
+ const q=new URLSearchParams({latitude:PTS.map(p=>p.lat).join(","),longitude:PTS.map(p=>p.lon).join(","),
+  current:"temperature_2m,weather_code",
+  hourly:"temperature_2m,precipitation,snowfall,weather_code,wind_speed_10m,wind_gusts_10m,visibility,snow_depth",
+  wind_speed_unit:"ms",past_hours:PAST,forecast_hours:FUT,timezone:"Asia/Tokyo"});
+ if(model)q.set("models",model);
+ try{
+  const res=await fetch("https://api.open-meteo.com/v1/forecast?"+q);
+  const j=await res.json().catch(()=>null);
+  if(!res.ok||!j||j.error)throw new Error(j&&j.reason?j.reason:`HTTP ${res.status}`);
+  raw=Array.isArray(j)?j:[j];
+  if(raw.length!==PTS.length)throw new Error("地点数が合いません");
+  fetchedAt=new Date();msg("");render();$("csv").disabled=false;
+ }catch(e){
+  const m=String(e.message||e);
+  msg(/limit/i.test(m)?"Open-Meteo の利用回数の上限に達しました。時間をおいて再度お試しください。（"+m+"）":
+      /Failed to fetch|NetworkError|Load failed/i.test(m)?"Open-Meteo に接続できませんでした。ネット接続を確認してください。":"取り込みに失敗しました："+m,true);
+ }finally{btn.disabled=false}
+}
+function msg(t,err){const m=$("msg");m.textContent=t;m.className="msg"+(t?" on":"")+(err?" err":"")}
+
+function judge(i){
+ const d=raw[i],H=d.hourly,T=H.time;
+ const cur=(d.current&&d.current.time)||T[PAST];
+ let now=T.indexOf(cur.slice(0,13)+":00");if(now<0)now=PAST;
+ const ws=Math.min(now+(+$("dep").value),T.length-1),we=Math.min(ws+(+$("win").value),T.length-1);
+ const sl=(a,b=ws,c=we)=>(H[a]||[]).slice(b,c+1).filter(v=>v!=null);
+ const mn=a=>a.length?Math.min(...a):null,mx=a=>a.length?Math.max(...a):null,sum=a=>a.reduce((x,y)=>x+y,0);
+ const t=sl("temperature_2m"),minT=mn(t),snow=sum(sl("snowfall")),wind=mx(sl("wind_speed_10m")),gust=mx(sl("wind_gusts_10m")),vmin=mn(sl("visibility"));
+ const depth=(H.snow_depth||[])[ws];
+ const codes=sl("weather_code"),wx=codes.length?Math.max(...codes):null;
+ const rainCold=codes.some(c=>c>=51&&c<=67)&&minT!=null&&minT<=1;
+ const at=minT==null?"":T[ws+H.temperature_2m.slice(ws,we+1).indexOf(minT)]||"";
+ let lv=0;const why=[];
+ if(minT!=null&&minT<=0){lv=1}
+ if(snow>=0.5){lv=2;why.push(`降雪${f1(snow)}cm`)}
+ const drift=depth!=null&&depth>0.05&&wind!=null&&wind>=10&&minT!=null&&minT<0;
+ if(snow>=5||(snow>0&&gust!=null&&gust>=15)||drift||(vmin!=null&&vmin<1000)||rainCold){lv=Math.max(lv,3);
+  if(drift)why.push("地吹雪の恐れ");if(snow>0&&gust>=15)why.push(`雪＋瞬間${f0(gust)}m/s`);if(vmin!=null&&vmin<1000)why.push(`視程${vis(vmin)}`);if(rainCold)why.push("0℃前後の雨");}
+ if(snow>=15||(snow>0&&gust!=null&&gust>=20)||(vmin!=null&&vmin<200)){lv=4}
+ return {now:d.current?d.current.temperature_2m:null,minT,at,snow,wind,gust,vmin,depth,wx,lv,why:[...new Set(why)],ws,we,elev:d.elevation,T,H};
+}
+
+function render(){
+ if(!raw)return;
+ J=PTS.map((_,i)=>judge(i));
+ const ws=J[0].T[J[0].ws]||"",we=J[0].T[J[0].we]||"";
+ $("stamp").textContent=`取り込み ${fetchedAt.toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}　判定する時間帯 ${hm(ws)}〜${hm(we)}　モデル：${model?"気象庁":"自動"}`;
+ $("routes").innerHTML=ROUTES.map(r=>{
+  const segs=r.segs.map(s=>{const js=s.idx.map(i=>J[i]);return {s,lv:Math.max(...js.map(x=>x.lv)),minT:mn(js.map(x=>x.minT)),now:mn(js.map(x=>x.now)),snow:mx(js.map(x=>x.snow)),gust:mx(js.map(x=>x.gust)),why:[...new Set(js.flatMap(x=>x.why))]}});
+  const rl=Math.max(...segs.map(x=>x.lv)),rmin=mn(segs.map(x=>x.minT)),rsnow=mx(segs.map(x=>x.snow));
+  return `<section class="route"><div class="rhead"><h2>${r.name}</h2><span class="via">${r.via}</span><span class="verdict" style="color:${LV[rl][1]}">${LV[rl][0]}　最低 ${f1(rmin)}℃・降雪 最大${f1(rsnow)}cm</span></div>
+  <div class="strip" style="--n:${r.segs.length}">${segs.map(x=>`<a class="seg" href="#t-${x.s.id}" data-l="${x.lv}"><span class="nm">${x.s.name}</span><span class="rd">${x.s.road}</span><span class="st">${LV[x.lv][0]}</span><span class="wx">雪 ${f1(x.snow)}cm・瞬間 ${f0(x.gust)}m/s</span><span class="tp">${f1(x.minT)}<small>℃ 最低</small><small>今 ${f1(x.now)}℃</small></span></a>`).join("")}</div>
+  <div class="chart"><div class="tabs">${Object.entries(VARS).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===chartVar}">${v.label}</button>`).join("")}</div><svg id="ch-${r.id}" role="img" aria-label="${r.name}の区間別の推移"></svg><div class="keys">${r.segs.map((s,k)=>`<span><i style="background:${PAL[k]}"></i>${s.name}</span>`).join("")}<span>網かけ＝判定する時間帯</span></div></div></section>`}).join("");
+ $("legend").innerHTML=LV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")+"<span>大きな数字＝判定する時間帯の最低気温（区間内で最も低い地点）</span>";
+ const head="<thead><tr><th>区間</th><th>地点</th><th>現在</th><th>最低</th><th>降雪</th><th>積雪</th><th>最大風速</th><th>最大瞬間</th><th>最小視程</th><th class='w'>天気（最も悪い）</th><th class='w'>判定</th></tr></thead>";
+ $("tbl").innerHTML=head+"<tbody>"+ROUTES.map(r=>r.segs.map(s=>`<tr class="sh" id="t-${s.id}"><td colspan="11">${r.name}｜${s.name}（${s.road}）${s.hint?`<br><span class="why">${s.hint}</span>`:""}</td></tr>`+s.idx.map((i,k)=>{const x=J[i];return `<tr><td></td><td class="pn">${esc(s.pts[k][0])}${x.elev!=null?` <span class="why">${Math.round(x.elev)}m</span>`:""}</td><td data-l="現在">${f1(x.now)}℃</td><td data-l="最低"><b>${f1(x.minT)}℃</b></td><td data-l="降雪">${f1(x.snow)} cm</td><td data-l="積雪">${x.depth!=null?f0(x.depth*100)+" cm":"—"}</td><td data-l="最大風速">${f1(x.wind)} m/s</td><td data-l="最大瞬間">${f1(x.gust)} m/s</td><td data-l="最小視程">${vis(x.vmin)}</td><td class="w" data-l="天気">${WX(x.wx)}</td><td class="w" data-l="判定"><span class="lv" style="background:${LV[x.lv][1]}">${LV[x.lv][0]}</span>${x.why.length?`<br><span class="why">${x.why.join("・")}</span>`:""}</td></tr>`}).join("")).join("")).join("")+"</tbody>";
+ drawAll();
+}
+const mn=a=>{const v=a.filter(x=>x!=null);return v.length?Math.min(...v):null};
+const mx=a=>{const v=a.filter(x=>x!=null);return v.length?Math.max(...v):null};
+const hm=s=>s?`${+s.slice(8,10)}日${s.slice(11,16)}`:"—";
+
+function drawAll(){if(J)for(const r of ROUTES)drawChart(r)}
+function drawChart(r){
+ const svg=$("ch-"+r.id);if(!svg)return;
+ const V=VARS[chartVar];
+ const W=svg.clientWidth||600,H=svg.clientHeight||220,L=38,R=8,Tp=10,B=24;
+ const T=J[0].T,n=T.length;
+ const series=r.segs.map(s=>T.map((_,h)=>{const a=s.idx.map(i=>(J[i].H[V.key]||[])[h]);return V.agg==="min"?mn(a):mx(a)}));
+ const all=series.flat().filter(v=>v!=null);
+ if(!all.length){svg.innerHTML=`<text x="12" y="30" font-size="13" fill="currentColor">この項目はこのモデルでは取得できませんでした</text>`;return}
+ let lo=V.zero?Math.floor(Math.min(0,...all)-1):0,hi=Math.ceil(Math.max(...all,V.lines?V.lines[1]:0,V.bars?2:0)+1);
+ const x=h=>L+(W-L-R)*h/(n-1),y=v=>Tp+(H-Tp-B)*(hi-v)/(hi-lo);
+ let o=`<rect x="${x(J[0].ws)}" y="${Tp}" width="${Math.max(2,x(J[0].we)-x(J[0].ws))}" height="${H-Tp-B}" fill="currentColor" opacity=".08"/>`;
+ const span=hi-lo,step=span>30?10:span>12?5:span>5?2:1;
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity="${V.zero&&v===0?.6:.12}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${v}</text>`;
+ (V.lines||[]).forEach((v,k)=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${k?"var(--l4)":"var(--l3)"}" stroke-dasharray="5 4" opacity=".8"/><text x="${W-R-2}" y="${y(v)-4}" text-anchor="end" font-size="11" fill="${k?"var(--l4)":"var(--l3)"}">${v}${V.unit}</text>`);
+ o+=`<text x="${L}" y="${Tp+2}" font-size="11" fill="currentColor" opacity=".7" dy="-1">${V.unit}</text>`;
+ T.forEach((t,h)=>{if(t.slice(11,13)%6===0)o+=`<text x="${x(h)}" y="${H-6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${+t.slice(11,13)}時</text>`});
+ const now=T.indexOf(((raw[0].current&&raw[0].current.time)||"").slice(0,13)+":00");
+ if(now>=0)o+=`<line x1="${x(now)}" x2="${x(now)}" y1="${Tp}" y2="${H-B}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/><text x="${x(now)+4}" y="${Tp+12}" font-size="11" fill="currentColor" opacity=".7">今</text>`;
+ if(V.bars){const k=series.length,bw=Math.max(1,(W-L-R)/(n-1)/k*0.9);
+  series.forEach((s,j)=>s.forEach((v,h)=>{if(v>0)o+=`<rect x="${(x(h)-bw*k/2+bw*j).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-y(v)).toFixed(1)}" fill="${PAL[j]}"/>`}));}
+ else series.forEach((s,k)=>{const d=s.map((v,h)=>v==null?"":`${h&&s[h-1]!=null?"L":"M"}${x(h).toFixed(1)},${y(v).toFixed(1)}`).join("");o+=`<path d="${d}" fill="none" stroke="${PAL[k]}" stroke-width="2.2" stroke-linejoin="round"/>`});
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=o;
+}
+const ro=new ResizeObserver(drawAll);ro.observe(document.body);
+$("routes").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;chartVar=b.dataset.v;for(const x of document.querySelectorAll(".tabs button"))x.setAttribute("aria-pressed",x.dataset.v===chartVar);drawAll()});
+
+function csv(){
+ if(!J)return;
+ const rows=[["取り込み日時","モデル","ルート","区間","地点","緯度","経度","標高m","現在気温","判定時間帯開始","判定時間帯終了","最低気温","最低の時刻","降雪cm","積雪cm","最大風速m/s","最大瞬間m/s","最小視程m","判定","理由"]];
+ for(const r of ROUTES)for(const s of r.segs)s.idx.forEach((i,k)=>{const x=J[i],p=PTS[i];rows.push([fetchedAt.toLocaleString("ja-JP"),model||"auto",r.name,s.name,s.pts[k][0],p.lat,p.lon,x.elev??"",f1(x.now),x.T[x.ws],x.T[x.we],f1(x.minT),x.at,f1(x.snow),x.depth!=null?f0(x.depth*100):"",f1(x.wind),f1(x.gust),x.vmin!=null?Math.round(x.vmin):"",LV[x.lv][0],x.why.join("・")])});
+ const text="\ufeff"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
+ const d=fetchedAt,p2=n=>String(n).padStart(2,"0");a.download=`sapporo-asahikawa_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+
+$("lgrid").innerHTML=LINKS.map(g=>`<div><h3>${g.t}</h3><ul>${g.l.map(([t,u,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a>${d?`<br><small>${d}</small>`:""}</li>`).join("")}</ul></div>`).join("");
+$("go").addEventListener("click",load);
+$("csv").addEventListener("click",csv);
+$("dep").addEventListener("change",render);
+$("win").addEventListener("change",render);
+$("model").addEventListener("change",()=>{if(raw)load()});
+$("auto").addEventListener("change",e=>{clearInterval(timer);if(e.target.checked)timer=setInterval(load,30*60*1000)});
+load();
+}
+</script>
+</body>
+</html>

@@ -15,6 +15,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 .wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+.nav{background:var(--sign2);color:#fff;font-size:14px}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:8px}
+.nav a{opacity:.85;text-decoration:none;padding:4px 0}
+.nav a[aria-current]{opacity:1;font-weight:700;border-bottom:2px solid #fff}
 .top{background:var(--sign);color:#fff;padding-block:26px 28px}
 .top h1{font-size:clamp(26px,4.6vw,44px);font-weight:900}
 .top p{margin:8px 0 0;max-width:66ch;opacity:.92}
@@ -90,6 +94,7 @@ footer p{margin:0 0 6px;max-width:90ch}
 </head>
 <body>
 
+<nav class="nav"><div class="wrap"><a href="./" aria-current="page">名古屋→和歌山</a><a href="./sapporo-asahikawa.html">札幌→旭川</a></div></nav>
 <header class="top">
   <div class="wrap">
     <h1>名古屋 → 和歌山<br>気温・凍結チェック</h1>
