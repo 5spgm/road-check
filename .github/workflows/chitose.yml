@@ -1,0 +1,38 @@
+name: 新千歳空港データの取得
+on:
+  schedule:
+    - cron: "10,40 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: chitose
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 前回のデータを読む
+        # data ブランチが無い初回だけ空で始める。通信失敗なら止める（取得回数の記録を失わないため）
+        run: |
+          refs=$(git ls-remote origin refs/heads/data)
+          if [ -n "$refs" ]; then
+            git fetch --depth 1 origin data
+            git show FETCH_HEAD:chitose.json > "$RUNNER_TEMP/prev.json"
+          fi
+      - name: 取得
+        env:
+          AEROAPI_KEY: ${{ secrets.AEROAPI_KEY }}
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 scripts/chitose.py "$RUNNER_TEMP/out/chitose.json" "$RUNNER_TEMP/prev.json"
+      - name: data ブランチを最新1件で置き換える
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chitose.json
+          git commit -qm "chitose.json を更新"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data

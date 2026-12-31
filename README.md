@@ -5,6 +5,7 @@
 公開ページ：
 - 名古屋→和歌山：https://5spgm.github.io/road-check/
 - 札幌→旭川：https://5spgm.github.io/road-check/sapporo-asahikawa.html
+- 新千歳空港：https://5spgm.github.io/road-check/chitose.html
 
 ## ルート（名古屋→和歌山）
 
@@ -18,6 +19,18 @@
 - **三笠・国道452号**：札幌 → 岩見沢 → 三笠 → 桂沢湖 → 芦別 → 美瑛 → 旭川
 
 札幌→旭川版は、気温・降雪に加えて風・視程・積雪から吹雪や地吹雪の恐れも判定します。
+
+## 新千歳空港
+
+GitHub Actions（`.github/workflows/chitose.yml`）が約30分ごとに `scripts/chitose.py` を動かし、結果を `data` ブランチの `chitose.json` に置きます。ページはそれを読むだけです。
+
+- **気象**：NOAA Aviation Weather Center の METAR/TAF。キー不要。
+- **着陸実績**：FlightAware AeroAPI。Settings → Secrets and variables → Actions に `AEROAPI_KEY` を登録すると有効になります。キーをファイルに書かないでください。
+- **費用の上限**：7〜22時だけ、荒天時は毎回、平穏時は約1時間おきに取得し、月900回（1回0.005ドルで4.5ドル）で止めます。月はUTC区切りです。同じキーを他で使う分は数えません。`data` ブランチを消すと回数の記録も消えます。
+- **公開するもの**：最後の着陸時刻と件数だけです。便ごとの情報は保存しません。
+- テスト：`python3 -m unittest discover -s tests`
+
+滑走路の閉鎖・除雪（NOTAM/SNOWTAM）は取り込んでいません。
 
 ## 使い方
 

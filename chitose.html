@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新千歳空港 離着陸チェック</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1320);--ink:light-dark(#121a26,#e9eef6);--mute:light-dark(#5a6576,#9aa7ba);--line:light-dark(#dfe4ec,#243049);--card:light-dark(#f4f6fa,#131c2c);--sign:#1450a3;--sign2:light-dark(#0d3c7d,#0a2e63);--l0:#1f8a4c;--l1:#3f86c6;--l2:#d99a00;--l3:#c8102e;--l4:#c8102e;--na:#8a94a3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0}
+a{color:inherit}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--l1);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:20px}
+.nav{background:var(--sign2);color:#fff;font-size:14px}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:8px}
+.nav a{opacity:.85;text-decoration:none;padding:4px 0}
+.nav a[aria-current]{opacity:1;font-weight:700;border-bottom:2px solid #fff}
+.top{background:var(--sign);color:#fff;padding-block:26px 28px}
+.top h1{font-size:clamp(26px,4.6vw,44px);font-weight:900}
+.top p{margin:8px 0 0;max-width:66ch;opacity:.92}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:16px;font-size:14px}
+.go{background:#fff;color:var(--sign2);border:0;border-radius:10px;padding:0 22px;min-height:46px;font-weight:700;font-size:17px;cursor:pointer}
+.go:disabled{opacity:.55;cursor:wait}
+section{padding-block:24px 0}
+h2{font-size:22px;font-weight:900;margin-bottom:10px}
+.head{margin-top:24px;padding:18px 20px;border-radius:12px;color:#fff;background:#5a6576}
+.head b{display:block;font-size:clamp(22px,4vw,32px);font-weight:900;line-height:1.25}
+.head span{display:block;margin-top:6px}
+.head[data-l="0"]{background:#18703d}.head[data-l="1"]{background:#8a6100}.head[data-l="2"]{background:#b34a10}.head[data-l="3"]{background:var(--l3)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+dl{margin:0}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--mute)}dd{margin:0;font-weight:700;text-align:right}
+.big{font-size:34px;font-weight:900;line-height:1.2;margin:0 0 6px}
+.big small{font-size:15px;font-weight:500;color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0;max-width:80ch}
+.raw{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--mute);margin:10px 0 0}
+.fc{list-style:none;margin:0;padding:0}
+.fc li{display:grid;grid-template-columns:12em 12em 1fr;gap:4px 14px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.lv{display:inline-block;justify-self:start;padding:1px 9px;border-radius:5px;color:#fff;font-weight:700;font-size:13px;white-space:nowrap;background:#5a6576}
+.lv[data-l="0"]{background:#18703d}.lv[data-l="1"]{background:#8a6100}.lv[data-l="2"]{background:#b34a10}.lv[data-l="3"]{background:var(--l3)}
+@media(max-width:600px){.fc li{grid-template-columns:1fr auto}.fc .y{grid-column:1/-1}.fc .y:empty{display:none}}
+.err{color:var(--l3);font-weight:700;margin:14px 0 0}
+.lk{list-style:none;margin:0;padding:0}.lk li{padding:6px 0}.lk a{text-underline-offset:3px}.lk small{display:block;color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding-block:28px 40px;margin-top:28px;border-top:1px solid var(--line)}
+footer p{margin:0 0 6px;max-width:90ch}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap"><a href="./">名古屋→和歌山</a><a href="./sapporo-asahikawa.html">札幌→旭川</a><a href="./chitose.html" aria-current="page">新千歳空港</a></div></nav>
+<header class="top"><div class="wrap">
+  <h1>新千歳空港<br>離着陸チェック</h1>
+  <p>着陸が続いているかと空港の気象から、離着陸の乱れやすさを推定します。</p>
+  <div class="bar"><button class="go" id="go">更新</button><span id="stamp">読み込み中</span></div>
+</div></header>
+<main class="wrap">
+  <div class="head" id="head" role="status"><b>読み込み中</b><span></span></div>
+  <p class="err" id="err" hidden></p>
+  <div id="body" hidden>
+  <div class="two">
+    <section><h2>着陸実績</h2><div id="land"></div></section>
+    <section><h2>空港の実況</h2><dl id="obs"></dl><p class="raw" id="metar"></p></section>
+  </div>
+  <section><h2>この先の予報</h2><ul class="fc" id="fc"></ul><p class="note">時刻は日本時間。「一時」は、その時間帯に一時的に悪化する予報です。</p><p class="raw" id="taf"></p></section>
+  <section><h2>これまでの実況</h2><ul class="fc" id="hist"></ul></section>
+  </div>
+  <section><h2>運航と滑走路は公式情報で確認</h2><ul class="lk">
+    <li><a href="https://x.com/Chitose_Info" target="_blank" rel="noopener">新千歳空港【公式運用情報】（X）</a><small>滑走路閉鎖や大雪時のお知らせ</small></li>
+    <li><a href="https://www.hokkaido-airports.com/ja/new-chitose/" target="_blank" rel="noopener">新千歳空港 公式サイト</a><small>発着便の案内、重要なお知らせ</small></li>
+    <li><a href="https://www.hokkaido-airports.com/ja/new-chitose/airport/airline/" target="_blank" rel="noopener">航空会社の連絡先一覧</a><small>欠航・遅延は各社で確認</small></li>
+    <li><a href="https://www.data.jma.go.jp/newchitose-airport/" target="_blank" rel="noopener">新千歳航空測候所</a><small>気象庁の観測データ</small></li>
+  </ul></section>
+</main>
+<footer class="wrap">
+  <p>滑走路の閉鎖や除雪の公式情報は取り込んでいません。着陸の途切れは、除雪のほか、便の少ない時間帯やデータの遅れでも起こります。</p>
+  <p>着陸の判定（8〜21時のみ）：最後の着陸から30分以上で「途切れ」、60分以上で「長い途切れ」。</p>
+  <p>気象の判定：<b>着陸が難しい条件</b>＝視程550m未満、雲の高さ200ft未満、横風35kt以上のいずれか。<b>乱れやすい</b>＝視程1,600m未満、500ft未満、25kt以上、強い雪・雷・着氷性の雨。<b>注意</b>＝視程3,200m未満、1,000ft未満、15kt以上、雪・霧。滑走路視距離の観測があれば優先します。いずれも独自の目安で、実際の可否は機材や航空会社の判断で変わります。</p>
+  <p>気象データ：NOAA Aviation Weather Center（METAR/TAF）。着陸実績：FlightAware AeroAPI の集計値。</p>
+</footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const SRC=["localhost","127.0.0.1"].includes(location.hostname)?"./chitose.json":"https://raw.githubusercontent.com/5spgm/road-check/data/chitose.json";
+const LV=["支障は少なめ","注意","乱れやすい","着陸が難しい条件"];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(t,o)=>new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",...o}).format(new Date(t));
+const hm=t=>fmt(t,{hour:"2-digit",minute:"2-digit"});
+const md=t=>fmt(t,{month:"numeric",day:"numeric"});
+const hr=t=>+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",hour:"2-digit",hourCycle:"h23"}).format(new Date(t));
+const age=t=>Math.max(0,Math.round((Date.now()-new Date(t))/6e4));
+const ago=m=>m<60?`${m}分前`:m<2880?`${Math.floor(m/60)}時間${m%60?m%60+"分":""}前`:`${Math.floor(m/1440)}日前`;
+const lv=(l,t="")=>`<span class="lv" data-l="${l}">${t}${LV[l]}</span>`;
+let D=null;
+
+function headline(d){
+ const o=d.now,L=d.landings;
+ const oOk=o&&age(o.time)<=100,lOk=L&&age(L.fetched)<=75;
+ const w=oOk?(o.why.length?`気象：${o.why.join("、")}`:"気象の支障は少なめです"):"新しい気象データがありません";
+ if(lOk&&L.level>=2){
+  const snow=oOk&&o.wx.some(x=>/雪|みぞれ/.test(x));
+  return[L.level,`着陸が${L.gap}分途切れています`,`${snow?"除雪や滑走路閉鎖の可能性があります。":"滑走路閉鎖、便の少ない時間帯、データの遅れなどが考えられます。"}${w}`];
+ }
+ if(!oOk)return["","判定できません","データの更新が止まっています。公式情報を確認してください。"];
+ if(lOk&&L.judged)return[Math.min(o.level,2),o.level?`着陸は続いています（気象は${LV[o.level]}）`:"着陸は続いています",w];
+ return[o.level,`気象のみの判定：${LV[o.level]}`,`${w}。着陸が続いているかは判定していません。`];
+}
+function group(hs){
+ const g=[];
+ for(const h of hs){const p=g.at(-1),k=[h.level,h.temp,h.why.join("、")].join("|");
+  if(p&&p.k===k)p.e=+new Date(h.t)+36e5;else g.push({...h,k,e:+new Date(h.t)+36e5})}
+ return g;
+}
+function render(){
+ const d=D;if(!d)return;
+ $("body").hidden=false;
+ const[l,a,b]=headline(d);$("head").dataset.l=l;$("head").innerHTML=`<b>${esc(a)}</b><span>${esc(b)}</span>`;
+ $("stamp").textContent=`データ取得：${md(d.fetched)} ${hm(d.fetched)}（${ago(age(d.fetched))}）`;
+ $("err").hidden=!d.errors.length;$("err").textContent=d.errors.join("／");
+ const L=d.landings;
+ $("land").innerHTML=L?`<p class="big">${hm(L.last)} <small>最後の着陸（${md(L.last)}）</small></p><dl>
+  <div><dt>取得時点での経過</dt><dd>${L.gap}分</dd></div>
+  <div><dt>直前1時間の着陸</dt><dd>${L.n60}便${L.capped?"以上":""}</dd></div>
+  <div><dt>取得時刻</dt><dd>${md(L.fetched)} ${hm(L.fetched)}</dd></div></dl>${d.landings_note?`<p class="note">${esc(d.landings_note)}</p>`:""}`
+  :`<p class="note">${d.landings_note==="未設定"?"着陸実績はまだ取り込んでいません。GitHub の Secrets に AEROAPI_KEY を登録すると表示されます。":esc(d.landings_note||"着陸実績を取得できていません。")}</p>`;
+ const o=d.now;
+ if(o){
+  const D8=["北","北東","東","南東","南","南西","西","北西"];
+  const wind=o.spd==null?"—":o.spd===0?"ほぼなし":`${o.dir==null?"風向不定":D8[Math.round(o.dir/45)%8]} ${o.spd}kt${o.gust?`（最大${o.gust}kt）`:""}`;
+  $("obs").innerHTML=[["判定",lv(o.level)],["観測",`${md(o.time)} ${hm(o.time)}`],["天気",esc(o.wx.join("、")||"降水なし")],["視程",o.vis==null?"—":o.vis>=9999?"10km以上":`${o.vis.toLocaleString()}m`],...(o.rvr!=null?[["滑走路視距離",`${o.rvr.toLocaleString()}m${o.raw.includes("/P")&&o.rvr>=1800?"以上":""}`]]:[]),["雲の高さ",o.ceil==null?"支障なし":`約${o.ceil.toLocaleString()}ft`],["風",wind],["横風",`約${o.cross}kt`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  $("metar").textContent=o.raw;
+ }
+ const hs=(d.taf?.hours||[]).filter(h=>+new Date(h.t)+36e5>Date.now());
+ $("fc").innerHTML=group(hs).map(g=>{const e=g.e,eh=hr(e);return`<li><span>${md(g.t)} ${hr(g.t)}〜${eh===0?24:eh}時${eh!==0&&md(e)!==md(g.t)?"（翌日）":""}</span>${lv(g.level,g.temp?"一時 ":"")}<span class="y">${esc(g.why.join("、"))}</span></li>`}).join("")||"<li>有効な予報がありません</li>";
+ $("taf").textContent=d.taf?.raw||"";
+ $("hist").innerHTML=(d.history||[]).map(h=>`<li><span>${md(h.time)} ${hm(h.time)}</span>${lv(h.level)}<span class="y">${esc(h.why.join("、"))}</span></li>`).join("");
+}
+async function load(){
+ $("go").disabled=true;
+ try{const r=await fetch(`${SRC}?t=${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);D=await r.json();render()}
+ catch(e){if(D)render();else{$("head").innerHTML="<b>データがまだありません</b><span>通信状況か、GitHub Actions の実行結果を確認してください。</span>";$("stamp").textContent="取得できませんでした"}
+  $("err").hidden=false;$("err").textContent="データを読み込めませんでした"}
+ $("go").disabled=false;
+}
+$("go").addEventListener("click",load);
+setInterval(load,5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+load();
+}
+</script>
+</body>
+</html>
